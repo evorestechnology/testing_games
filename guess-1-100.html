@@ -1,0 +1,390 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happi Games - Guess Protocol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .action-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .action-btn:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        .pane-disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+    </style>
+</head>
+
+<body class="bg-stone-100 h-screen flex justify-center items-center p-4 overflow-hidden">
+
+    <div id="app" class="w-full max-w-md bg-white shadow-2xl rounded-3xl overflow-hidden flex flex-col h-full max-h-[850px] relative">
+        
+        <div class="bg-[#2D452B] p-4 text-white flex justify-between items-center shadow-md z-10">
+            <button onclick="resetToMenu()" class="text-xl font-bold hover:text-stone-300 transition-colors">←</button>
+            <h2 class="font-bold tracking-wide text-sm uppercase">GUESS PROTOCOL (1-100)</h2>
+            <div class="bg-[#4a6b47] px-3 py-1 rounded-full text-xs font-bold shadow-inner flex items-center gap-2">
+                <span>🏆 <span id="ui-trophies">0</span></span>
+                <span class="text-stone-400">|</span>
+                <span>✨ <span id="ui-points">0</span></span>
+            </div>
+        </div>
+
+        <div id="setup-view" class="p-6 flex flex-col items-center flex-1 justify-center w-full gap-4">
+            <div class="text-center mb-2">
+                <div class="text-5xl mb-2">🔮</div>
+                <h3 class="text-xl font-black text-[#2D452B] tracking-wide">SECRET CONFIGURATION</h3>
+                <p class="text-xs text-stone-500 mt-1 max-w-[280px]">Set your target structural constant. The matrix engine has already assigned one for the Android Bot.</p>
+            </div>
+            
+            <div class="w-full bg-stone-50 p-4 rounded-2xl border border-stone-200 text-center">
+                <label class="block text-xs font-black text-stone-500 uppercase tracking-wider mb-2">Your Secret Number (1-100)</label>
+                <input type="number" id="secret-input" min="1" max="100" placeholder="e.g. 42" class="w-full bg-white text-center text-xl font-black text-[#2D452B] border-2 border-stone-300 rounded-xl py-2 focus:border-[#2D452B] outline-none">
+            </div>
+
+            <button onclick="commitInitialization()" class="w-full py-4 bg-[#2D452B] text-white font-bold rounded-2xl uppercase tracking-widest shadow-md action-btn hover:bg-[#1f301e]">
+                Initialize Match Protocol
+            </button>
+        </div>
+
+        <div id="game-view" class="flex flex-col flex-1 justify-between w-full hidden relative overflow-hidden">
+            
+            <div class="text-center py-3 bg-stone-50 border-b border-stone-200">
+                <p id="global-status" class="text-xs font-black text-stone-600 uppercase tracking-widest">ROUND 1 / 8</p>
+                <p id="system-alert" class="text-[11px] font-bold text-amber-700 uppercase px-4 mt-0.5 animate-pulse">Waiting for synchronization...</p>
+            </div>
+
+            <div class="flex flex-1 w-full bg-stone-200 gap-[1px]">
+                
+                <div class="flex-1 bg-white p-3 flex flex-col items-center justify-between text-center relative">
+                    <div class="w-full">
+                        <span class="bg-rose-100 text-rose-800 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Opponent / Bot</span>
+                        <h4 class="font-black text-stone-700 text-sm mt-1">ANDROID-X9</h4>
+                    </div>
+
+                    <div class="my-4 w-full">
+                        <div id="bot-guess-box" class="w-16 h-16 bg-stone-100 rounded-2xl border border-stone-200 mx-auto flex items-center justify-center text-2xl font-black text-stone-400 mb-2">--</div>
+                        <p id="bot-feedback" class="text-[11px] font-bold text-stone-500 uppercase tracking-wide px-1 min-h-[32px]">No data logged</p>
+                    </div>
+
+                    <div class="w-full bg-stone-50 rounded-xl p-2 border border-stone-150">
+                        <div id="bot-indicator" class="text-xs font-black text-stone-400 uppercase tracking-widest">Idle</div>
+                    </div>
+                </div>
+
+                <div class="flex-1 bg-white p-3 flex flex-col items-center justify-between text-center relative">
+                    <div class="w-full">
+                        <span class="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Current Player</span>
+                        <h4 class="font-black text-[#2D452B] text-sm mt-1">YOU</h4>
+                    </div>
+
+                    <div class="my-4 w-full">
+                        <div id="player-guess-box" class="w-16 h-16 bg-emerald-50 rounded-2xl border border-emerald-200 mx-auto flex items-center justify-center text-2xl font-black text-[#2D452B] mb-2">--</div>
+                        <p id="player-feedback" class="text-[11px] font-bold text-stone-500 uppercase tracking-wide px-1 min-h-[32px]">Awaiting guess</p>
+                    </div>
+
+                    <div id="player-entry-zone" class="w-full flex flex-col gap-1.5">
+                        <input type="number" id="guess-input" min="1" max="100" placeholder="1-100" class="w-full bg-stone-50 text-center text-sm font-black border border-stone-300 rounded-xl py-1.5 focus:border-[#2D452B] outline-none">
+                        <button onclick="submitPlayerGuess()" class="w-full py-2 bg-emerald-700 text-white text-xs font-bold rounded-xl uppercase tracking-wider action-btn hover:bg-emerald-800">
+                            Log Guess
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <div id="post-game-panel" class="p-4 bg-stone-50 border-t border-stone-200 flex flex-col gap-2 hidden">
+                <div id="final-summary-text" class="text-center font-black text-sm uppercase text-[#2D452B]">PROTOCOL CONCLUDED</div>
+                <button onclick="resetToMenu()" class="w-full py-3 bg-[#2D452B] text-white font-bold rounded-xl uppercase text-xs tracking-widest shadow-md action-btn hover:bg-[#1f301e]">
+                    Reinitialize System
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const UI = {
+            setupView: document.getElementById('setup-view'),
+            gameView: document.getElementById('game-view'),
+            secretInput: document.getElementById('secret-input'),
+            guessInput: document.getElementById('guess-input'),
+            globalStatus: document.getElementById('global-status'),
+            systemAlert: document.getElementById('system-alert'),
+            
+            botGuessBox: document.getElementById('bot-guess-box'),
+            botFeedback: document.getElementById('bot-feedback'),
+            botIndicator: document.getElementById('bot-indicator'),
+
+            playerGuessBox: document.getElementById('player-guess-box'),
+            playerFeedback: document.getElementById('player-feedback'),
+            playerEntryZone: document.getElementById('player-entry-zone'),
+            
+            postGamePanel: document.getElementById('post-game-panel'),
+            finalSummary: document.getElementById('final-summary-text'),
+            
+            trophies: document.getElementById('ui-trophies'),
+            points: document.getElementById('ui-points')
+        };
+
+        // Score Engine Profiles Persistent Storage Matrix
+        let globalPoints = 0;
+        let globalTrophies = 0;
+
+        // Runtime Logic Matrix Configuration Arrays
+        let targetPlayerSecret = 0; // What Bot tries to guess
+        let targetBotSecret = 0;    // What Player tries to guess
+        
+        let currentAttemptsCount = 0;
+        const totalMaxAllowedAttempts = 8;
+        let matchActiveState = false;
+
+        // Synchronization Locking variables requested explicitly
+        let playerHasGuessedThisRound = false;
+        let botHasGuessedThisRound = false;
+        
+        let playerCurrentGuessValue = null;
+        let botCurrentGuessValue = null;
+
+        // Bot intelligence algorithmic state mapping boundary arrays
+        let botMinBoundary = 1;
+        let botMaxBoundary = 100;
+
+        function commitInitialization() {
+            let secretVal = parseInt(UI.secretInput.value);
+            if (isNaN(secretVal) || secretVal < 1 || secretVal > 100) {
+                alert("Please declare a precise containment parameter number between 1 and 100.");
+                return;
+            }
+
+            // Assign matrix configurations
+            targetPlayerSecret = secretVal;
+            targetBotSecret = Math.floor(Math.random() * 100) + 1; // Automated selection architecture random sequence
+            
+            // Reset runtime environment states 
+            currentAttemptsCount = 0;
+            matchActiveState = true;
+            botMinBoundary = 1;
+            botMaxBoundary = 100;
+            
+            // Clean view layers configurations 
+            UI.setupView.classList.add('hidden');
+            UI.gameView.classList.remove('hidden');
+            UI.postGamePanel.classList.add('hidden');
+            UI.playerEntryZone.classList.remove('pane-disabled');
+
+            clearRoundStateData();
+            advanceNextRoundLogic();
+        }
+
+        function advanceNextRoundLogic() {
+            currentAttemptsCount++;
+            if (currentAttemptsCount > totalMaxAllowedAttempts) {
+                evaluateMatchEndSummary(null, "tie_limit");
+                return;
+            }
+
+            // Interface step initialization update logs
+            UI.globalStatus.innerText = `ROUND ${currentAttemptsCount} / ${totalMaxAllowedAttempts}`;
+            UI.systemAlert.innerText = "Awaiting input matrix log vectors...";
+            UI.systemAlert.className = "text-[11px] font-bold text-amber-700 uppercase px-4 mt-0.5 animate-pulse";
+
+            playerHasGuessedThisRound = false;
+            botHasGuessedThisRound = false;
+            playerCurrentGuessValue = null;
+            botCurrentGuessValue = null;
+
+            // Reset dynamic entry box read outs visually 
+            UI.playerGuessBox.innerText = "--";
+            UI.playerGuessBox.className = "w-16 h-16 bg-emerald-50 rounded-2xl border border-emerald-200 mx-auto flex items-center justify-center text-2xl font-black text-[#2D452B] mb-2";
+            UI.botGuessBox.innerText = "--";
+            UI.botGuessBox.className = "w-16 h-16 bg-stone-100 rounded-2xl border border-stone-200 mx-auto flex items-center justify-center text-2xl font-black text-stone-400 mb-2";
+
+            UI.guessInput.value = "";
+            UI.playerEntryZone.classList.remove('pane-disabled');
+
+            // Trigger asynchronous parallel task algorithm operations logic simulation loop mechanics
+            runAutomatedBotTurnProcessing();
+        }
+
+        function submitPlayerGuess() {
+            if (!matchActiveState || playerHasGuessedThisRound) return;
+
+            let playerGuess = parseInt(UI.guessInput.value);
+            if (isNaN(playerGuess) || playerGuess < 1 || playerGuess > 100) {
+                alert("Matrix boundaries parameters mandate integer values spanning 1 to 100.");
+                return;
+            }
+
+            // Secure step logging
+            playerCurrentGuessValue = playerGuess;
+            playerHasGuessedThisRound = true;
+            
+            // Lock out screen interaction instantly until synchronization verifies processing cycle is cleared completely
+            UI.playerEntryZone.classList.add('pane-disabled');
+            UI.playerGuessBox.innerText = "✓";
+            UI.playerGuessBox.classList.add('bg-stone-800', 'text-white');
+            
+            evaluateTurnSynchronizationStatus();
+        }
+
+        function runAutomatedBotTurnProcessing() {
+            UI.botIndicator.innerText = "COMPUTING VALUE...";
+            UI.botIndicator.className = "text-xs font-black text-amber-600 uppercase tracking-widest animate-pulse";
+
+            // Artificial structural delay logic tracking processing sequence simulation speed loops metrics
+            setTimeout(() => {
+                if (!matchActiveState) return;
+
+                // Calculated Binary-adjacent search execution algorithm boundary parsing logic mapping constraints safely
+                let computedBotGuess = Math.floor(Math.random() * (botMaxBoundary - botMinBoundary + 1)) + botMinBoundary;
+                
+                botCurrentGuessValue = computedBotGuess;
+                botHasGuessedThisRound = true;
+
+                UI.botIndicator.innerText = "DATA ARMED";
+                UI.botIndicator.className = "text-xs font-black text-emerald-600 uppercase tracking-widest";
+                UI.botGuessBox.innerText = "✓";
+
+                evaluateTurnSynchronizationStatus();
+            }, 1200);
+        }
+
+        function evaluateTurnSynchronizationStatus() {
+            // Guard dynamic parsing cycle block limits requested completely to prevent user advancing before confirmation
+            if (!playerHasGuessedThisRound || !botHasGuessedThisRound) {
+                if (playerHasGuessedThisRound) {
+                    UI.systemAlert.innerText = "Lockout Mode: Waiting for opponent algorithm arrays configuration updates...";
+                }
+                return;
+            }
+
+            // Execute full visibility visualization layout rendering phase matrices
+            UI.playerGuessBox.innerText = playerCurrentGuessValue;
+            UI.playerGuessBox.className = "w-16 h-16 bg-emerald-700 text-white rounded-2xl mx-auto flex items-center justify-center text-2xl font-black mb-2";
+            
+            UI.botGuessBox.innerText = botCurrentGuessValue;
+            UI.botGuessBox.className = "w-16 h-16 bg-stone-800 text-white rounded-2xl mx-auto flex items-center justify-center text-2xl font-black mb-2";
+
+            // Check correctness calculations metrics simultaneously
+            let playerCorrect = (playerCurrentGuessValue === targetBotSecret);
+            let botCorrect = (botCurrentGuessValue === targetPlayerSecret);
+
+            // Set contextual trace notifications strings
+            let playerFeedbackText = "";
+            if (playerCorrect) {
+                playerFeedbackText = "CRITICAL TARGET LOCATED!";
+            } else if (playerCurrentGuessValue < targetBotSecret) {
+                playerFeedbackText = "Target Value is GREATER";
+            } else {
+                playerFeedbackText = "Target Value is LESSER";
+            }
+            UI.playerFeedback.innerText = playerFeedbackText;
+
+            let botFeedbackText = "";
+            if (botCorrect) {
+                botFeedbackText = "TARGET RECONSTRUCTED!";
+            } else if (botCurrentGuessValue < targetPlayerSecret) {
+                botFeedbackText = "Target Value is GREATER";
+                // Optimize machine AI boundary arrays mapping runtime context 
+                if (botCurrentGuessValue >= botMinBoundary) botMinBoundary = botCurrentGuessValue + 1;
+            } else {
+                botFeedbackText = "Target Value is LESSER";
+                if (botCurrentGuessValue <= botMaxBoundary) botMaxBoundary = botCurrentGuessValue - 1;
+            }
+            UI.botFeedback.innerText = botFeedbackText;
+
+            // Compute structural match game branching results vectors mapping arrays data structures
+            if (playerCorrect && botCorrect) {
+                evaluateMatchEndSummary('tie_simultaneous');
+            } else if (playerCorrect) {
+                evaluateMatchEndSummary('player_victory');
+            } else if (botCorrect) {
+                evaluateMatchEndSummary('bot_victory');
+            } else {
+                // If no targets found, hold data configuration display window briefly before pushing step forward sequentially
+                UI.systemAlert.innerText = "Synchronization sequence completed. Advancing turn phase matrices...";
+                UI.systemAlert.className = "text-[11px] font-bold text-stone-500 uppercase px-4 mt-0.5";
+                
+                setTimeout(() => {
+                    if (matchActiveState) {
+                        advanceNextRoundLogic();
+                    }
+                }, 3000);
+            }
+        }
+
+        function evaluateMatchEndSummary(conditionOutcome) {
+            matchActiveState = false;
+            UI.playerEntryZone.classList.add('pane-disabled');
+            UI.postGamePanel.classList.remove('hidden');
+
+            let pointsAwarded = 0;
+            let trophiesAwarded = 0;
+            let summaryString = "";
+
+            if (conditionOutcome === 'player_victory') {
+                // Scoring system dynamic inverse sliding scales algorithm formulas computation
+                // Fewer guesses used = massively elevated payload architectures return values limits metrics
+                let performanceBonusScalar = (totalMaxAllowedAttempts - currentAttemptsCount) + 1; 
+                pointsAwarded = 100 + (performanceBonusScalar * 50);
+                trophiesAwarded = 3;
+                summaryString = `VICTORY! Target found in ${currentAttemptsCount} attempts.`;
+                UI.systemAlert.className = "text-[11px] font-black text-emerald-600 uppercase px-4 mt-0.5";
+            } else if (conditionOutcome === 'bot_victory') {
+                pointsAwarded = 0; // No point deduction tracking optimization configuration
+                trophiesAwarded = 0;
+                summaryString = "DEFEAT! Android-X9 breached containment targets first.";
+                UI.systemAlert.className = "text-[11px] font-black text-rose-600 uppercase px-4 mt-0.5";
+            } else if (conditionOutcome === 'tie_simultaneous') {
+                pointsAwarded = 50;
+                trophiesAwarded = 1;
+                summaryString = "SIMULTANEOUS TIE DETECTED! Both matrices aligned.";
+                UI.systemAlert.className = "text-[11px] font-black text-amber-600 uppercase px-4 mt-0.5";
+            } else {
+                pointsAwarded = 0;
+                trophiesAwarded = 0;
+                summaryString = "CONTAINMENT FAILURE: Out of attempts allocation space.";
+                UI.systemAlert.className = "text-[11px] font-black text-stone-600 uppercase px-4 mt-0.5";
+            }
+
+            globalPoints += pointsAwarded;
+            globalTrophies += trophiesAwarded;
+            
+            // Execute view refresh
+            UI.trophies.innerText = globalTrophies;
+            UI.points.innerText = globalPoints;
+            
+            UI.systemAlert.innerText = summaryString;
+            UI.finalSummary.innerText = `REWARDS: +${pointsAwarded} PTS / +${trophiesAwarded} TRP`;
+        }
+
+        function clearRoundStateData() {
+            UI.playerFeedback.innerText = "No data logged";
+            UI.botFeedback.innerText = "No data logged";
+            UI.botIndicator.innerText = "Idle";
+            UI.botIndicator.className = "text-xs font-black text-stone-400 uppercase tracking-widest";
+        }
+
+        window.resetToMenu = function() {
+            matchActiveState = false;
+            UI.gameView.classList.add('hidden');
+            UI.setupView.classList.remove('hidden');
+            UI.secretInput.value = "";
+        }
+    </script>
+</body>
+
+</html>
