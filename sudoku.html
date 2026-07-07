@@ -1,0 +1,444 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happi Games - Sudoku Protocol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+        
+        /* Custom scrollbar to keep it clean */
+        ::-webkit-scrollbar {
+            width: 0px;
+            background: transparent;
+        }
+
+        /* Smooth transitions for interactive elements */
+        .action-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .action-btn:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        /* Custom Sudoku Border Accents */
+        .thick-right { border-right: 2px solid #2D452B !important; }
+        .thick-bottom { border-bottom: 2px solid #2D452B !important; }
+    </style>
+</head>
+
+<body class="bg-stone-100 h-screen flex justify-center items-center p-4 overflow-hidden">
+
+    <div id="app" class="w-full max-w-md bg-white shadow-2xl rounded-3xl overflow-hidden flex flex-col h-full max-h-[850px] relative">
+        
+        <div class="bg-[#2D452B] p-4 text-white flex justify-between items-center shadow-md z-10">
+            <button onclick="resetToMenu()" class="text-xl font-bold hover:text-stone-300 transition-colors">←</button>
+            <h2 class="font-bold tracking-wide text-sm uppercase">SUDOKU PROTOCOL</h2>
+            <div class="bg-[#4a6b47] px-3 py-1 rounded-full text-xs font-bold shadow-inner flex items-center gap-2">
+                <span>🏆 <span id="ui-trophies">0</span></span>
+                <span class="text-stone-400">|</span>
+                <span>✨ <span id="ui-points">0</span></span>
+            </div>
+        </div>
+
+        <div id="menu-view" class="p-6 flex flex-col items-center flex-1 justify-center w-full gap-4">
+            <div class="text-center mb-4">
+                <div class="text-5xl mb-2">🧩</div>
+                <h3 class="text-xl font-black text-[#2D452B] tracking-wide">SELECT COMPLEXITY LEVEL</h3>
+                <p class="text-xs text-stone-500 mt-1 max-w-[280px]">All protocols have a strict 15-minute structural containment window limit.</p>
+            </div>
+            
+            <button onclick="startGame('easy')" class="w-full py-4 bg-emerald-700 text-white font-bold rounded-2xl uppercase tracking-widest shadow-md action-btn hover:bg-emerald-800">
+                🟢 Easy (Unl. Lives)
+            </button>
+            <button onclick="startGame('medium')" class="w-full py-4 bg-amber-600 text-white font-bold rounded-2xl uppercase tracking-widest shadow-md action-btn hover:bg-amber-700">
+                🟡 Medium (5 Lives)
+            </button>
+            <button onclick="startGame('hard')" class="w-full py-4 bg-rose-700 text-white font-bold rounded-2xl uppercase tracking-widest shadow-md action-btn hover:bg-rose-800">
+                🔴 Hard (1 Wrong = Out)
+            </button>
+        </div>
+
+        <div id="game-view" class="p-4 flex flex-col items-center flex-1 justify-between w-full hidden">
+            
+            <div class="text-center min-h-[75px] flex flex-col items-center justify-center w-full">
+                <p id="status-text" class="text-sm font-black text-[#2D452B] uppercase tracking-wider">INITIALIZING BOARD...</p>
+                <p id="rewards-text" class="text-xs font-bold mt-1 uppercase tracking-wide text-emerald-600 hidden"></p>
+                <p id="record-text" class="text-[10px] font-bold text-amber-600 uppercase tracking-wider hidden">⏱️ NEW PERSONAL TIME RECORD BEATEN!</p>
+            </div>
+            
+            <div class="grid grid-cols-3 gap-2 w-full px-2 text-center items-center mb-2">
+                <div class="bg-stone-50 border border-stone-200 py-1 px-2 rounded-xl">
+                    <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Level</p>
+                    <p id="hud-level" class="font-black text-xs text-stone-700 uppercase">EASY</p>
+                </div>
+                <div class="bg-stone-50 border border-stone-200 py-1 px-2 rounded-xl">
+                    <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Time Left</p>
+                    <p id="timer" class="font-black text-xs text-[#2D452B]">15:00</p>
+                </div>
+                <div class="bg-stone-50 border border-stone-200 py-1 px-2 rounded-xl">
+                    <p class="text-[10px] font-bold text-stone-400 uppercase tracking-wider">Strikes</p>
+                    <p id="lives-display" class="font-black text-xs text-rose-600">❤️❤️❤️</p>
+                </div>
+            </div>
+
+            <div class="w-full flex justify-center p-1">
+                <div id="sudoku-board" class="grid grid-cols-9 bg-stone-300 border-2 border-stone-800 rounded-xl overflow-hidden aspect-square max-w-[360px] w-full gap-[1px]">
+                    </div>
+            </div>
+
+            <div class="w-full px-2 mt-2">
+                <div class="grid grid-cols-5 gap-2">
+                    <button onclick="handleInput(1)" class="py-3 bg-stone-100 font-black rounded-xl border border-stone-300 hover:border-[#2D452B] hover:bg-stone-200 text-stone-700 action-btn">1</button>
+                    <button onclick="handleInput(2)" class="py-3 bg-stone-100 font-black rounded-xl border border-stone-300 hover:border-[#2D452B] hover:bg-stone-200 text-stone-700 action-btn">2</button>
+                    <button onclick="handleInput(3)" class="py-3 bg-stone-100 font-black rounded-xl border border-stone-300 hover:border-[#2D452B] hover:bg-stone-200 text-stone-700 action-btn">3</button>
+                    <button onclick="handleInput(4)" class="py-3 bg-stone-100 font-black rounded-xl border border-stone-300 hover:border-[#2D452B] hover:bg-stone-200 text-stone-700 action-btn">4</button>
+                    <button onclick="handleInput(5)" class="py-3 bg-stone-100 font-black rounded-xl border border-stone-300 hover:border-[#2D452B] hover:bg-stone-200 text-stone-700 action-btn">5</button>
+                    <button onclick="handleInput(6)" class="py-3 bg-stone-100 font-black rounded-xl border border-stone-300 hover:border-[#2D452B] hover:bg-stone-200 text-stone-700 action-btn">6</button>
+                    <button onclick="handleInput(7)" class="py-3 bg-stone-100 font-black rounded-xl border border-stone-300 hover:border-[#2D452B] hover:bg-stone-200 text-stone-700 action-btn">7</button>
+                    <button onclick="handleInput(8)" class="py-3 bg-stone-100 font-black rounded-xl border border-stone-300 hover:border-[#2D452B] hover:bg-stone-200 text-stone-700 action-btn">8</button>
+                    <button onclick="handleInput(9)" class="py-3 bg-stone-100 font-black rounded-xl border border-stone-300 hover:border-[#2D452B] hover:bg-stone-200 text-stone-700 action-btn">9</button>
+                    <button onclick="handleInput(0)" class="py-3 bg-stone-800 text-white font-black rounded-xl hover:bg-stone-900 action-btn text-xs uppercase tracking-tight">Clear</button>
+                </div>
+            </div>
+
+            <div class="w-full px-2 mt-3 flex gap-3">
+                <button id="clear-btn" onclick="clearBoard()" class="flex-1 py-3 border-2 border-stone-300 font-bold rounded-xl uppercase text-xs text-stone-600 tracking-wider action-btn hover:border-stone-400">
+                    Reset Grid
+                </button>
+                <button id="rematch-btn" onclick="resetToMenu()" class="flex-1 py-3 bg-[#2D452B] text-white font-bold rounded-xl uppercase text-xs tracking-wider shadow-md action-btn hover:bg-[#1f301e]">
+                    Change Mode
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const UI = {
+            menuView: document.getElementById('menu-view'),
+            gameView: document.getElementById('game-view'),
+            board: document.getElementById('sudoku-board'),
+            status: document.getElementById('status-text'),
+            rewards: document.getElementById('rewards-text'),
+            recordText: document.getElementById('record-text'),
+            timer: document.getElementById('timer'),
+            lives: document.getElementById('lives-display'),
+            level: document.getElementById('hud-level'),
+            trophies: document.getElementById('ui-trophies'),
+            points: document.getElementById('ui-points')
+        };
+
+        // Score State Matrix
+        let currentPoints = 0;
+        let currentTrophies = 0;
+        let personalBestTimes = { medium: Infinity, hard: Infinity };
+
+        // Runtime Engine variables
+        let currentLevel = 'easy';
+        let solution = [], initialBoard = [], currentBoard = [], selectedCellIndex = null;
+        let timerInterval = null, timeLeftSeconds = 900, timeSpentSeconds = 0, gameActive = false;
+        let lives = 3;
+
+        function startGame(level) {
+            currentLevel = level;
+            UI.menuView.classList.add('hidden');
+            UI.gameView.classList.remove('hidden');
+            
+            // UI level identity tagging
+            UI.level.innerText = level;
+            
+            // Configure lives system architecture per prompt parameters
+            if (level === 'easy') {
+                lives = Infinity;
+                UI.lives.innerText = "∞ LIVES";
+            } else if (level === 'medium') {
+                lives = 5;
+                UI.lives.innerText = "❤️❤️❤️❤️❤️";
+            } else if (level === 'hard') {
+                lives = 1;
+                UI.lives.innerText = "❤️ 1 OUT";
+            }
+
+            // UI Reset states
+            UI.rewards.classList.add('hidden');
+            UI.recordText.classList.add('hidden');
+            UI.status.innerText = "MAKE YOUR MOVE.";
+            UI.status.className = "text-sm font-black text-[#2D452B] uppercase tracking-wider";
+            selectedCellIndex = null;
+            gameActive = true;
+
+            // Compute board matrices arrays
+            generateSudoku(level);
+            renderBoard();
+            
+            // Countdown setup
+            timeLeftSeconds = 900; // 15 mins matrix setup
+            timeSpentSeconds = 0;
+            clearInterval(timerInterval);
+            
+            timerInterval = setInterval(() => {
+                timeLeftSeconds--;
+                timeSpentSeconds++;
+                
+                let mins = Math.floor(timeLeftSeconds / 60);
+                let secs = timeLeftSeconds % 60;
+                UI.timer.innerText = `${String(mins).padStart(2, '0')}:${String(secs).padStart(2, '0')}`;
+                
+                if (timeLeftSeconds <= 0) {
+                    executeGameOver("TIME EXPIRED");
+                }
+            }, 1000);
+        }
+
+        function generateSudoku(level) {
+            solution = Array.from({ length: 9 }, () => Array(9).fill(0));
+            fillBoard(solution);
+            initialBoard = solution.map(row => [...row]);
+            
+            // Context puzzle clues calculation configurations
+            let cluesToRemove = 40; // Easy base
+            if (level === 'medium') cluesToRemove = 48;
+            if (level === 'hard') cluesToRemove = 54;
+            
+            while (cluesToRemove > 0) {
+                let r = Math.floor(Math.random() * 9);
+                let c = Math.floor(Math.random() * 9);
+                if (initialBoard[r][c] !== 0) { 
+                    initialBoard[r][c] = 0; 
+                    cluesToRemove--; 
+                }
+            }
+            currentBoard = initialBoard.map(row => [...row]);
+        }
+
+        function fillBoard(board) {
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    if (board[r][c] === 0) {
+                        let nums = [1, 2, 3, 4, 5, 6, 7, 8, 9].sort(() => Math.random() - 0.5);
+                        for (let n of nums) {
+                            if (isValid(board, r, c, n)) {
+                                board[r][c] = n;
+                                if (fillBoard(board)) return true;
+                                board[r][c] = 0;
+                            }
+                        }
+                        return false;
+                    }
+                }
+            }
+            return true;
+        }
+
+        function isValid(b, r, c, n) {
+            for (let i = 0; i < 9; i++) {
+                if (b[r][i] === n || b[i][c] === n || b[3 * Math.floor(r / 3) + Math.floor(i / 3)][3 * Math.floor(c / 3) + i % 3] === n) return false;
+            }
+            return true;
+        }
+
+        function renderBoard() {
+            UI.board.innerHTML = '';
+            let sRow = selectedCellIndex !== null ? Math.floor(selectedCellIndex / 9) : null;
+            let sCol = selectedCellIndex !== null ? selectedCellIndex % 9 : null;
+            
+            // Extract baseline input number mapping highlighting match highlights
+            let targetNumHighlight = null;
+            if (selectedCellIndex !== null) {
+                let r = Math.floor(selectedCellIndex / 9);
+                let c = selectedCellIndex % 9;
+                targetNumHighlight = currentBoard[r][c];
+            }
+
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    const cell = document.createElement('div');
+                    cell.className = "bg-white flex items-center justify-center font-bold text-base transition-all duration-150 cursor-pointer select-none text-stone-800 aspect-square";
+                    
+                    // Box crosshair sub-block grid style mapping enhancements
+                    if (c === 2 || c === 5) cell.classList.add('thick-right');
+                    if (r === 2 || r === 5) cell.classList.add('thick-bottom');
+
+                    if (initialBoard[r][c] !== 0) {
+                        cell.classList.add('bg-stone-100', 'text-stone-400', 'font-medium');
+                        cell.innerText = initialBoard[r][c];
+                    } else if (currentBoard[r][c] !== 0) {
+                        cell.innerText = currentBoard[r][c];
+                        if (currentBoard[r][c] !== solution[r][c]) {
+                            cell.classList.add('text-rose-600', 'bg-rose-50');
+                        } else {
+                            cell.classList.add('text-[#2D452B]');
+                        }
+                    }
+
+                    // Highlight dynamic crosshair tracking states
+                    if (selectedCellIndex !== null) {
+                        let inSameBlock = (Math.floor(r / 3) === Math.floor(sRow / 3) && Math.floor(c / 3) === Math.floor(sCol / 3));
+                        if (r === sRow || c === sCol || inSameBlock) {
+                            cell.classList.add('bg-stone-100');
+                        }
+                        if (targetNumHighlight !== 0 && currentBoard[r][c] === targetNumHighlight) {
+                            cell.classList.add('bg-emerald-100');
+                        }
+                        if (selectedCellIndex === r * 9 + c) {
+                            cell.classList.remove('bg-stone-100', 'bg-emerald-100');
+                            cell.classList.add('bg-[#2D452B]', 'text-white');
+                        }
+                    }
+
+                    cell.onclick = () => {
+                        if (gameActive) {
+                            selectedCellIndex = r * 9 + c;
+                            renderBoard();
+                        }
+                    };
+                    UI.board.appendChild(cell);
+                }
+            }
+        }
+
+        window.handleInput = function(val) {
+            if (selectedCellIndex === null || !gameActive) return;
+            const r = Math.floor(selectedCellIndex / 9), c = selectedCellIndex % 9;
+            if (initialBoard[r][c] !== 0) return;
+
+            // Action checking algorithm implementation
+            if (val !== 0 && val !== solution[r][c]) {
+                if (currentLevel !== 'easy') {
+                    lives--;
+                    if (currentLevel === 'medium') {
+                        UI.lives.innerText = "❤️".repeat(lives) + "💔".repeat(5 - lives);
+                    } else if (currentLevel === 'hard') {
+                        UI.lives.innerText = "💔 OUT";
+                    }
+                    
+                    if (lives <= 0) {
+                        executeGameOver("DEFEAT");
+                        currentBoard[r][c] = val;
+                        renderBoard();
+                        return;
+                    }
+                }
+            }
+
+            currentBoard[r][c] = val;
+            renderBoard();
+
+            // Evaluate configuration matrix checks matching accuracy configurations
+            if (checkWinCondition()) {
+                executeVictory();
+            }
+        }
+
+        function checkWinCondition() {
+            for (let r = 0; r < 9; r++) {
+                for (let c = 0; c < 9; c++) {
+                    if (currentBoard[r][c] !== solution[r][c]) return false;
+                }
+            }
+            return true;
+        }
+
+        function executeVictory() {
+            gameActive = false;
+            clearInterval(timerInterval);
+            UI.status.innerText = "PROTOCOL SUCCESS: VICTORY!";
+            UI.status.className = "text-md font-black text-emerald-600 uppercase tracking-wide";
+
+            let pointsAwarded = 0;
+            let trophiesAwarded = 0;
+            let recordBeaten = false;
+
+            // Scoring system architecture calculations rules parsed
+            if (currentLevel === 'easy') {
+                pointsAwarded = 50;
+                trophiesAwarded = 1; // Default incremental award metric
+            } else if (currentLevel === 'medium') {
+                trophiesAwarded = 2;
+                // Evaluate time thresholds maps
+                let timeSpentMins = timeSpentSeconds / 60;
+                if (timeSpentMins <= 5) pointsAwarded = 150;
+                else if (timeSpentMins <= 10) pointsAwarded = 100;
+                else if (timeSpentMins <= 15) pointsAwarded = 50;
+
+                // Time record validation parameters checking
+                if (timeSpentSeconds < personalBestTimes.medium) {
+                    personalBestTimes.medium = timeSpentSeconds;
+                    pointsAwarded += 200;
+                    recordBeaten = true;
+                }
+            } else if (currentLevel === 'hard') {
+                trophiesAwarded = 3;
+                let timeSpentMins = timeSpentSeconds / 60;
+                if (timeSpentMins <= 5) pointsAwarded = 250;
+                else if (timeSpentMins <= 10) pointsAwarded = 150;
+                else if (timeSpentMins <= 15) pointsAwarded = 100;
+
+                if (timeSpentSeconds < personalBestTimes.hard) {
+                    personalBestTimes.hard = timeSpentSeconds;
+                    pointsAwarded += 1000;
+                    recordBeaten = true;
+                }
+            }
+
+            currentPoints += pointsAwarded;
+            currentTrophies += trophiesAwarded;
+            updateHeaderScores();
+
+            UI.rewards.innerText = `+${pointsAwarded} Points / +${trophiesAwarded} Trophies`;
+            UI.rewards.classList.remove('hidden');
+            if (recordBeaten) UI.recordText.classList.remove('hidden');
+        }
+
+        function executeGameOver(failType) {
+            gameActive = false;
+            clearInterval(timerInterval);
+            UI.status.innerText = `${failType}! SYSTEM FAILURE`;
+            UI.status.className = "text-md font-black text-rose-600 uppercase tracking-wide";
+            
+            // Prompt conditions specified: no negative points optimization applied if game layout fails.
+            UI.rewards.innerText = "+0 Points / +0 Trophies (No Lost Deduction)";
+            UI.rewards.className = "text-xs font-bold mt-1 uppercase tracking-wide text-stone-500 block";
+            UI.rewards.classList.remove('hidden');
+        }
+
+        window.clearBoard = function() {
+            if (gameActive) {
+                currentBoard = initialBoard.map(row => [...row]);
+                selectedCellIndex = null;
+                renderBoard();
+            }
+        }
+
+        window.resetToMenu = function() {
+            clearInterval(timerInterval);
+            UI.gameView.classList.add('hidden');
+            UI.menuView.classList.remove('hidden');
+        }
+
+        function updateHeaderScores() {
+            UI.trophies.innerText = currentTrophies;
+            UI.points.innerText = currentPoints;
+        }
+
+        // Native keyboard entry hookups 
+        document.addEventListener('keydown', (e) => {
+            if (!gameActive) return;
+            if (e.key >= '1' && e.key <= '9') handleInput(parseInt(e.key));
+            else if (['Backspace', 'Delete', '0'].includes(e.key)) handleInput(0);
+        });
+
+        // Setup global updates initial state values
+        updateHeaderScores();
+    </script>
+</body>
+
+</html>
