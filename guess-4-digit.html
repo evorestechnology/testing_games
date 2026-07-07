@@ -1,0 +1,468 @@
+<!DOCTYPE html>
+<html lang="en">
+
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Happi Games - 4-Digit Guess Protocol</title>
+    <script src="https://cdn.tailwindcss.com"></script>
+    <style>
+        @import url('https://fonts.googleapis.com/css2?family=Inter:wght@400;700;900&display=swap');
+        
+        body {
+            font-family: 'Inter', sans-serif;
+        }
+
+        .action-btn {
+            transition: all 0.2s ease-in-out;
+        }
+        
+        .action-btn:active:not(:disabled) {
+            transform: scale(0.95);
+        }
+
+        .pane-disabled {
+            opacity: 0.4;
+            pointer-events: none;
+        }
+        
+        /* Custom styled log scroll areas */
+        .log-container::-webkit-scrollbar {
+            width: 4px;
+        }
+        .log-container::-webkit-scrollbar-thumb {
+            background-color: #cbd5e1;
+            border-radius: 2px;
+        }
+    </style>
+</head>
+
+<body class="bg-stone-100 h-screen flex justify-center items-center p-4 overflow-hidden">
+
+    <!-- App Container -->
+    <div id="app" class="w-full max-w-md bg-white shadow-2xl rounded-3xl overflow-hidden flex flex-col h-full max-h-[850px] relative">
+        
+        <!-- Header -->
+        <div class="bg-[#2D452B] p-4 text-white flex justify-between items-center shadow-md z-10">
+            <button onclick="resetToMenu()" class="text-xl font-bold hover:text-stone-300 transition-colors">←</button>
+            <h2 class="font-bold tracking-wide text-sm uppercase">4-DIGIT CRYPTO PROTOCOL</h2>
+            <!-- Score Badge -->
+            <div class="bg-[#4a6b47] px-3 py-1 rounded-full text-xs font-bold shadow-inner flex items-center gap-2">
+                <span>🏆 <span id="ui-trophies">0</span></span>
+                <span class="text-stone-400">|</span>
+                <span>✨ <span id="ui-points">0</span></span>
+            </div>
+        </div>
+
+        <!-- Mode / Setup Screen -->
+        <div id="setup-view" class="p-6 flex flex-col items-center flex-1 justify-center w-full gap-4">
+            <div class="text-center mb-2">
+                <div class="text-5xl mb-2">🔐</div>
+                <h3 class="text-xl font-black text-[#2D452B] tracking-wide">INITIAL DEPLOYMENT</h3>
+                <p class="text-xs text-stone-500 mt-1 max-w-[280px]">Set a unique 4-digit security code (no repeating digits). The Bot will configure its own signature array simultaneously.</p>
+            </div>
+            
+            <div class="w-full bg-stone-50 p-4 rounded-2xl border border-stone-200 text-center">
+                <label class="block text-xs font-black text-stone-500 uppercase tracking-wider mb-2">Your Secret 4-Digit Code</label>
+                <input type="text" id="secret-input" maxlength="4" placeholder="e.g. 2847" class="w-full bg-white text-center text-2xl font-black tracking-widest text-[#2D452B] border-2 border-stone-300 rounded-xl py-2 focus:border-[#2D452B] outline-none">
+            </div>
+
+            <button onclick="commitInitialization()" class="w-full py-4 bg-[#2D452B] text-white font-bold rounded-2xl uppercase tracking-widest shadow-md action-btn hover:bg-[#1f301e]">
+                Establish Containment Matrix
+            </button>
+        </div>
+
+        <!-- Game Screen -->
+        <div id="game-view" class="flex flex-col flex-1 justify-between w-full hidden relative overflow-hidden">
+            
+            <!-- Global Round Context -->
+            <div class="text-center py-3 bg-stone-50 border-b border-stone-200">
+                <p id="global-status" class="text-xs font-black text-stone-600 uppercase tracking-widest">ROUND 1 / 10</p>
+                <p id="system-alert" class="text-[11px] font-bold text-amber-700 uppercase px-4 mt-0.5 animate-pulse">Synchronizing security signatures...</p>
+            </div>
+
+            <!-- Main Dual Pane View System Split -->
+            <div class="flex flex-1 w-full bg-stone-200 gap-[1px] overflow-hidden">
+                
+                <!-- Left Side: Adversary Bot Pane -->
+                <div class="flex-1 bg-white p-3 flex flex-col items-center justify-between text-center relative overflow-hidden">
+                    <div class="w-full">
+                        <span class="bg-rose-100 text-rose-800 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Opponent / Bot</span>
+                        <h4 class="font-black text-stone-700 text-sm mt-1">ANDROID-X9</h4>
+                    </div>
+
+                    <!-- Bot Active State Guess Display -->
+                    <div class="my-2 w-full">
+                        <div id="bot-guess-box" class="w-20 h-12 bg-stone-100 rounded-xl border border-stone-200 mx-auto flex items-center justify-center text-lg font-black tracking-wider text-stone-400 mb-1">----</div>
+                        <p id="bot-feedback" class="text-[10px] font-bold text-stone-500 uppercase tracking-wide px-1 min-h-[28px]">Awaiting system tick</p>
+                    </div>
+
+                    <!-- Bot Guess History List Module -->
+                    <div class="w-full flex-1 bg-stone-50 border border-stone-200 rounded-xl p-2 my-2 overflow-y-auto log-container max-h-[180px]">
+                        <p class="text-[9px] font-bold text-stone-400 uppercase tracking-wider mb-1 border-b pb-1">Guess History</p>
+                        <div id="bot-log" class="text-[10px] font-mono text-left space-y-0.5"></div>
+                    </div>
+
+                    <!-- Bot Status Indicator -->
+                    <div class="w-full bg-stone-50 rounded-xl p-1.5 border border-stone-150">
+                        <div id="bot-indicator" class="text-[10px] font-black text-stone-400 uppercase tracking-widest">Idle</div>
+                    </div>
+                </div>
+
+                <!-- Right Side: Current Player Pane -->
+                <div class="flex-1 bg-white p-3 flex flex-col items-center justify-between text-center relative overflow-hidden">
+                    <div class="w-full">
+                        <span class="bg-emerald-100 text-emerald-800 text-[10px] font-black px-2 py-0.5 rounded-full uppercase tracking-wider">Current Player</span>
+                        <h4 class="font-black text-[#2D452B] text-sm mt-1">YOU</h4>
+                    </div>
+
+                    <!-- Player Active State Guess Display -->
+                    <div class="my-2 w-full">
+                        <div id="player-guess-box" class="w-20 h-12 bg-emerald-50 rounded-xl border border-emerald-200 mx-auto flex items-center justify-center text-lg font-black tracking-wider text-[#2D452B] mb-1">----</div>
+                        <p id="player-feedback" class="text-[10px] font-bold text-stone-500 uppercase tracking-wide px-1 min-h-[28px]">Awaiting guess vector</p>
+                    </div>
+
+                    <!-- Player Guess History List Module -->
+                    <div class="w-full flex-1 bg-stone-50 border border-stone-200 rounded-xl p-2 my-2 overflow-y-auto log-container max-h-[180px]">
+                        <p class="text-[9px] font-bold text-stone-400 uppercase tracking-wider mb-1 border-b pb-1">Guess History</p>
+                        <div id="player-log" class="text-[10px] font-mono text-left space-y-0.5"></div>
+                    </div>
+
+                    <!-- Player Entry Input Interface Panel -->
+                    <div id="player-entry-zone" class="w-full flex flex-col gap-1">
+                        <input type="text" id="guess-input" maxlength="4" placeholder="4 Digits" class="w-full bg-stone-50 text-center text-sm font-black tracking-widest border border-stone-300 rounded-xl py-1 focus:border-[#2D452B] outline-none">
+                        <button onclick="submitPlayerGuess()" class="w-full py-1.5 bg-emerald-700 text-white text-xs font-bold rounded-xl uppercase tracking-wider action-btn hover:bg-emerald-800">
+                            Log Signature
+                        </button>
+                    </div>
+                </div>
+
+            </div>
+
+            <!-- Post Game Control Footer Panel Area -->
+            <div id="post-game-panel" class="p-4 bg-stone-50 border-t border-stone-200 flex flex-col gap-2 hidden">
+                <div id="final-summary-text" class="text-center font-black text-sm uppercase text-[#2D452B]">PROTOCOL CONCLUDED</div>
+                <button onclick="resetToMenu()" class="w-full py-3 bg-[#2D452B] text-white font-bold rounded-xl uppercase text-xs tracking-widest shadow-md action-btn hover:bg-[#1f301e]">
+                    Reinitialize System Matrix
+                </button>
+            </div>
+
+        </div>
+    </div>
+
+    <script>
+        const UI = {
+            setupView: document.getElementById('setup-view'),
+            gameView: document.getElementById('game-view'),
+            secretInput: document.getElementById('secret-input'),
+            guessInput: document.getElementById('guess-input'),
+            globalStatus: document.getElementById('global-status'),
+            systemAlert: document.getElementById('system-alert'),
+            
+            botGuessBox: document.getElementById('bot-guess-box'),
+            botFeedback: document.getElementById('bot-feedback'),
+            botIndicator: document.getElementById('bot-indicator'),
+            botLog: document.getElementById('bot-log'),
+
+            playerGuessBox: document.getElementById('player-guess-box'),
+            playerFeedback: document.getElementById('player-feedback'),
+            playerEntryZone: document.getElementById('player-entry-zone'),
+            playerLog: document.getElementById('player-log'),
+            
+            postGamePanel: document.getElementById('post-game-panel'),
+            finalSummary: document.getElementById('final-summary-text'),
+            
+            trophies: document.getElementById('ui-trophies'),
+            points: document.getElementById('ui-points')
+        };
+
+        // Persistent Session Matrices
+        let globalPoints = 0;
+        let globalTrophies = 0;
+
+        // Core Signature Arrays State Management Maps
+        let playerSecretCode = ""; // Target bot attempts to breach
+        let botSecretCode = "";    // Target player attempts to breach
+        
+        let currentRoundCount = 0;
+        const maxTotalAllowedGuesses = 10;
+        let gameActiveState = false;
+
+        // Sequence Locking and Interlocking Vectors
+        let playerHasGuessedThisRound = false;
+        let botHasGuessedThisRound = false;
+        let playerCurrentGuessValue = "";
+        let botCurrentGuessValue = "";
+
+        // Bot AI Internal Permutations State Elimination Pools
+        let botAllPossibleCodesPool = [];
+
+        function commitInitialization() {
+            let secretVal = UI.secretInput.value.trim();
+            if (!validateCodeStructure(secretVal)) {
+                alert("Input matrix mismatch. Ensure exactly 4 unique numerical digits are provided.");
+                return;
+            }
+
+            playerSecretCode = secretVal;
+            botSecretCode = generateRandomUniqueCode();
+            
+            // Re-zero runtime configuration matrices
+            currentRoundCount = 0;
+            gameActiveState = true;
+            UI.playerLog.innerHTML = "";
+            UI.botLog.innerHTML = "";
+            
+            // Build absolute possibility database space for Bot logical solver routines
+            generateBotPossibilityPool();
+
+            UI.setupView.classList.add('hidden');
+            UI.gameView.classList.remove('hidden');
+            UI.postGamePanel.classList.add('hidden');
+            UI.playerEntryZone.classList.remove('pane-disabled');
+
+            clearTurnOutputs();
+            advanceRoundSequence();
+        }
+
+        function validateCodeStructure(codeStr) {
+            if (codeStr.length !== 4 || isNaN(codeStr)) return false;
+            // Test for uniqueness of components
+            let uniques = new Set(codeStr);
+            return uniques.size === 4;
+        }
+
+        function generateRandomUniqueCode() {
+            let digits = ['0', '1', '2', '3', '4', '5', '6', '7', '8', '9'];
+            digits.sort(() => Math.random() - 0.5);
+            return digits.slice(0, 4).join('');
+        }
+
+        function generateBotPossibilityPool() {
+            botAllPossibleCodesPool = [];
+            for (let i = 0; i <= 9999; i++) {
+                let padStr = String(i).padStart(4, '0');
+                if (new Set(padStr).size === 4) {
+                    botAllPossibleCodesPool.push(padStr);
+                }
+            }
+        }
+
+        function advanceRoundSequence() {
+            currentRoundCount++;
+            if (currentRoundCount > maxTotalAllowedGuesses) {
+                evaluateMatchConclusion(null, "exhausted_limit");
+                return;
+            }
+
+            UI.globalStatus.innerText = `ROUND ${currentRoundCount} / ${maxTotalAllowedGuesses}`;
+            UI.systemAlert.innerText = "Lockout Armed: Input array verification expected...";
+            UI.systemAlert.className = "text-[11px] font-bold text-amber-700 uppercase px-4 mt-0.5 animate-pulse";
+
+            playerHasGuessedThisRound = false;
+            botHasGuessedThisRound = false;
+            playerCurrentGuessValue = "";
+            botCurrentGuessValue = "";
+
+            UI.playerGuessBox.innerText = "----";
+            UI.playerGuessBox.className = "w-20 h-12 bg-emerald-50 rounded-xl border border-emerald-200 mx-auto flex items-center justify-center text-lg font-black tracking-wider text-[#2D452B] mb-1";
+            UI.botGuessBox.innerText = "----";
+            UI.botGuessBox.className = "w-20 h-12 bg-stone-100 rounded-xl border border-stone-200 mx-auto flex items-center justify-center text-lg font-black tracking-wider text-stone-400 mb-1";
+
+            UI.guessInput.value = "";
+            UI.playerEntryZone.classList.remove('pane-disabled');
+
+            triggerBotTurnThread();
+        }
+
+        function submitPlayerGuess() {
+            if (!gameActiveState || playerHasGuessedThisRound) return;
+
+            let playerGuess = UI.guessInput.value.trim();
+            if (!validateCodeStructure(playerGuess)) {
+                alert("The payload must contain exactly 4 unrepeated numerical units.");
+                return;
+            }
+
+            playerCurrentGuessValue = playerGuess;
+            playerHasGuessedThisRound = true;
+            
+            // Interlocking Lock: Enforce separation between user actions and opponent runtime loops
+            UI.playerEntryZone.classList.add('pane-disabled');
+            UI.playerGuessBox.innerText = "HOLD";
+            UI.playerGuessBox.className = "w-20 h-12 bg-stone-800 text-white rounded-xl mx-auto flex items-center justify-center text-xs font-black tracking-widest mb-1";
+            
+            evaluateTurnSynchronization();
+        }
+
+        function triggerBotTurnThread() {
+            UI.botIndicator.innerText = "SCANNING ENTROPY...";
+            UI.botIndicator.className = "text-[10px] font-black text-amber-600 uppercase tracking-widest animate-pulse";
+
+            setTimeout(() => {
+                if (!gameActiveState) return;
+
+                // Bot makes a logical deduction guess chosen randomly out of remaining valid options space pools
+                let selectIndex = Math.floor(Math.random() * botAllPossibleCodesPool.length);
+                let botGuess = botAllPossibleCodesPool[selectIndex];
+
+                botCurrentGuessValue = botGuess;
+                botHasGuessedThisRound = true;
+
+                UI.botIndicator.innerText = "CODE ENGAGED";
+                UI.botIndicator.className = "text-[10px] font-black text-emerald-600 uppercase tracking-widest";
+                UI.botGuessBox.innerText = "DONE";
+
+                evaluateTurnSynchronization();
+            }, 1400);
+        }
+
+        function evaluateTurnSynchronization() {
+            if (!playerHasGuessedThisRound || !botHasGuessedThisRound) {
+                if (playerHasGuessedThisRound) {
+                    UI.systemAlert.innerText = "Locked: Awaiting response execution cycles from Android-X9...";
+                }
+                return;
+            }
+
+            // Expose active state numerical records
+            UI.playerGuessBox.innerText = playerCurrentGuessValue;
+            UI.playerGuessBox.className = "w-20 h-12 bg-emerald-700 text-white rounded-xl mx-auto flex items-center justify-center text-lg font-black tracking-wider mb-1";
+            
+            UI.botGuessBox.innerText = botCurrentGuessValue;
+            UI.botGuessBox.className = "w-20 h-12 bg-stone-800 text-white rounded-xl mx-auto flex items-center justify-center text-lg font-black tracking-wider mb-1";
+
+            // Process analysis algorithms: Calculate accurate placements ("Correct Position") and presence values ("Correct Numbers")
+            let playerMetrics = evaluateSecretMatchMetrics(playerCurrentGuessValue, botSecretCode);
+            let botMetrics = evaluateSecretMatchMetrics(botCurrentGuessValue, playerSecretCode);
+
+            // Update interface descriptors strings dynamically
+            UI.playerFeedback.innerText = `${playerMetrics.correctNumbers} Correct (${playerMetrics.correctPositions} Placed Correctly)`;
+            UI.botFeedback.innerText = `${botMetrics.correctNumbers} Correct (${botMetrics.correctPositions} Placed Correctly)`;
+
+            // Push execution logs into interface terminal lists histories
+            appendHistoryLogItem(UI.playerLog, playerCurrentGuessValue, playerMetrics);
+            appendHistoryLogItem(UI.botLog, botCurrentGuessValue, botMetrics);
+
+            // Filter down bot possibility matrices according to incoming data outputs constraints safely
+            filterBotAnalyticalSpace(botCurrentGuessValue, botMetrics);
+
+            // Branch evaluations checks mapping game resolutions arrays
+            let playerWon = (playerMetrics.correctPositions === 4);
+            let botWon = (botMetrics.correctPositions === 4);
+
+            if (playerWon && botWon) {
+                evaluateMatchConclusion('tie_simultaneous');
+            } else if (playerWon) {
+                evaluateMatchConclusion('player_victory');
+            } else if (botWon) {
+                evaluateMatchConclusion('bot_victory');
+            } else {
+                UI.systemAlert.innerText = "Signature cycle cleared. Transitioning round channels...";
+                UI.systemAlert.className = "text-[11px] font-bold text-stone-500 uppercase px-4 mt-0.5";
+                
+                setTimeout(() => {
+                    if (gameActiveState) {
+                        advanceRoundSequence();
+                    }
+                }, 3500);
+            }
+        }
+
+        function evaluateSecretMatchMetrics(guessStr, secretStr) {
+            let correctNumbers = 0;
+            let correctPositions = 0;
+
+            let guessArr = guessStr.split('');
+            let secretArr = secretStr.split('');
+
+            for (let i = 0; i < 4; i++) {
+                if (guessArr[i] === secretArr[i]) {
+                    correctPositions++;
+                }
+                if (secretArr.includes(guessArr[i])) {
+                    correctNumbers++;
+                }
+            }
+
+            return { correctNumbers, correctPositions };
+        }
+
+        function appendHistoryLogItem(containerDiv, guessCode, metrics) {
+            let logRow = document.createElement('div');
+            logRow.className = "flex justify-between border-b border-stone-100 py-0.5 font-semibold text-stone-600";
+            logRow.innerHTML = `<span>▶ <b class="text-stone-900">${guessCode}</b></span> <span>C:${metrics.correctPositions} | N:${metrics.correctNumbers}</span>`;
+            containerDiv.appendChild(logRow);
+            
+            // Autoscroll containers immediately down tracking real-time entry logs configurations
+            containerDiv.parentElement.scrollTop = containerDiv.parentElement.scrollHeight;
+        }
+
+        function filterBotAnalyticalSpace(botGuess, feedbackMetrics) {
+            // Prunes elements from space that don't generate equivalent outputs matching the feedback metrics
+            botAllPossibleCodesPool = botAllPossibleCodesPool.filter(candidateCode => {
+                let check = evaluateSecretMatchMetrics(botGuess, candidateCode);
+                return (check.correctPositions === feedbackMetrics.correctPositions && check.correctNumbers === feedbackMetrics.correctNumbers);
+            });
+        }
+
+        function evaluateMatchConclusion(outcome) {
+            gameActiveState = false;
+            UI.playerEntryZone.classList.add('pane-disabled');
+            UI.postGamePanel.classList.remove('hidden');
+
+            let pointsAwarded = 0;
+            let trophiesAwarded = 0;
+            let terminalString = "";
+
+            if (outcome === 'player_victory') {
+                // Sliding scaling mechanism awards more heavily for expedited breaches
+                let inverseRoundScaleMultiplier = (maxTotalAllowedGuesses - currentRoundCount) + 1;
+                pointsAwarded = 150 + (inverseRoundScaleMultiplier * 60);
+                trophiesAwarded = 4;
+                terminalString = `SUCCESS! System deciphered in ${currentRoundCount} cycles.`;
+                UI.systemAlert.className = "text-[11px] font-black text-emerald-600 uppercase px-4 mt-0.5";
+            } else if (outcome === 'bot_victory') {
+                pointsAwarded = 0;
+                trophiesAwarded = 0;
+                terminalString = `CRITICAL DEFICIT! Enemy bot completed code construction first (Target: ${botSecretCode})`;
+                UI.systemAlert.className = "text-[11px] font-black text-rose-600 uppercase px-4 mt-0.5";
+            } else if (outcome === 'tie_simultaneous') {
+                pointsAwarded = 75;
+                trophiesAwarded = 1;
+                terminalString = "CONCURRENT BREAK DETECTED! Balanced arrays processing.";
+                UI.systemAlert.className = "text-[11px] font-black text-amber-600 uppercase px-4 mt-0.5";
+            } else {
+                pointsAwarded = 0;
+                trophiesAwarded = 0;
+                terminalString = `OUT OF ATTEMPTS! Encryption failed. Host core target signature was: ${botSecretCode}`;
+                UI.systemAlert.className = "text-[11px] font-black text-stone-600 uppercase px-4 mt-0.5";
+            }
+
+            globalPoints += pointsAwarded;
+            globalTrophies += trophiesAwarded;
+
+            UI.trophies.innerText = globalTrophies;
+            UI.points.innerText = globalPoints;
+
+            UI.systemAlert.innerText = terminalString;
+            UI.finalSummary.innerText = `REWARDS GRANTED: +${pointsAwarded} PTS / +${trophiesAwarded} TRP`;
+        }
+
+        function clearTurnOutputs() {
+            UI.playerFeedback.innerText = "Awaiting guess vector";
+            UI.botFeedback.innerText = "Awaiting system tick";
+            UI.botIndicator.innerText = "Idle";
+            UI.botIndicator.className = "text-[10px] font-black text-stone-400 uppercase tracking-widest";
+        }
+
+        window.resetToMenu = function() {
+            gameActiveState = false;
+            UI.gameView.classList.add('hidden');
+            UI.setupView.classList.remove('hidden');
+            UI.secretInput.value = "";
+        }
+    </script>
+</body>
+
+</html>
