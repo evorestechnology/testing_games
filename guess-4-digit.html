@@ -44,7 +44,7 @@
         
         <!-- Header -->
         <div class="bg-[#2D452B] p-4 text-white flex justify-between items-center shadow-md z-10">
-            <button onclick="resetToMenu()" class="text-xl font-bold hover:text-stone-300 transition-colors">←</button>
+            <button onclick="goToIndexPage()" class="text-xl font-bold hover:text-stone-300 transition-colors">←</button>
             <h2 class="font-bold tracking-wide text-sm uppercase">4-DIGIT CRYPTO PROTOCOL</h2>
             <!-- Score Badge -->
             <div class="bg-[#4a6b47] px-3 py-1 rounded-full text-xs font-bold shadow-inner flex items-center gap-2">
@@ -196,6 +196,13 @@
 
         // Bot AI Internal Permutations State Elimination Pools
         let botAllPossibleCodesPool = [];
+
+        function goToIndexPage() {
+            window.location.href = 'index.html';
+        }
+
+        window.history.pushState({ page: 'game' }, '', window.location.href);
+        window.addEventListener('popstate', goToIndexPage);
 
         function commitInitialization() {
             let secretVal = UI.secretInput.value.trim();

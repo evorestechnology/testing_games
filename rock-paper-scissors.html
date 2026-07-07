@@ -34,7 +34,7 @@
     <div id="app" class="w-full max-w-md bg-white shadow-2xl rounded-3xl overflow-hidden flex flex-col h-full max-h-[800px] relative">
         
         <div class="bg-[#2D452B] p-4 text-white flex justify-between items-center shadow-md z-10">
-            <button onclick="startNewMatch()" class="text-xl font-bold hover:text-stone-300 transition-colors">←</button>
+            <button onclick="goToIndexPage()" class="text-xl font-bold hover:text-stone-300 transition-colors">←</button>
             <h2 class="font-bold tracking-wide">R.P.S. PROTOCOL</h2>
             <div class="bg-[#4a6b47] px-3 py-1 rounded-full text-xs font-bold shadow-inner flex items-center gap-2">
                 <span>🏆 <span id="ui-trophies">0</span></span>
@@ -155,6 +155,13 @@
             uiTrophies: document.getElementById('ui-trophies'),
             uiPoints: document.getElementById('ui-points')
         };
+
+        function goToIndexPage() {
+            window.location.href = 'index.html';
+        }
+
+        window.history.pushState({ page: 'game' }, '', window.location.href);
+        window.addEventListener('popstate', goToIndexPage);
 
         // Update score indicators inside header layout
         function updateHeaderScores() {
